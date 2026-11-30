@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+output/
+*.egg-info/
+v1.mp4
+.DS_Store
