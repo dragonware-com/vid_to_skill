@@ -9,6 +9,14 @@ from pathlib import Path
 BASE_PROMPT = "以下是普通话的句子，使用简体中文和标点符号。"  # nudges Simplified Chinese + punctuation
 
 
+def apply_fixes(segments: list["Segment"], fixes: dict[str, str]) -> list["Segment"]:
+    """Plain text replacements for systematic mis-hearings (e.g. 指引 -> 止盈)."""
+    for seg in segments:
+        for old, new in fixes.items():
+            seg.text = seg.text.replace(old, new)
+    return segments
+
+
 def make_prompt(terms: list[str]) -> str:
     """Base prompt plus a vocabulary hint so names/jargon are spelled correctly."""
     return BASE_PROMPT + (f"词汇：{'、'.join(terms)}。" if terms else "")
@@ -68,7 +76,7 @@ def _transcribe_mlx(video: Path, model_size: str, language: str, prompt: str) ->
     import mlx_whisper
 
     repo = MLX_MODELS.get(model_size, model_size)  # allow a full HF repo id too
-    print(f"  loading audio...", flush=True)
+    print("  loading audio...", flush=True)
     audio = _load_audio(video)
     result = mlx_whisper.transcribe(
         audio,

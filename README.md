@@ -38,7 +38,14 @@ Tips:
 - `--format md|docx|pdf|both` (`both` = all three). PDF uses the macOS Arial Unicode font; override with a CJK `.ttf`.
 - `--crop top,bottom,left,right`: trim black bars / player overlays, e.g. `--crop 0.13,0.13,0,0`.
 - `--start SECONDS`: skip an intro (recording software, browser) for slides and transcript.
-- `--terms "视野环球财经,CAPM,FOMO"`: vocabulary hint so names and jargon are transcribed correctly.
+- `--terms "视野环球财经,CAPM,FOMO"`: vocabulary hint for names and jargon. With the MLX backend it only reliably
+  affects the first 30 s of the audio (mlx-whisper drops the prompt after the first window), so use `--fix` for
+  recurring mis-hearings.
+- `--fix OLD=NEW` (repeatable): plain text replacement on the transcript, e.g. `--fix 指引=止盈`. Also applies to a
+  cached `transcript.json`, so no re-transcription is needed.
+- `--punct`: restore Chinese punctuation with FunASR's `ct-punc-c` model (CPU, small download on first use). Whisper
+  stops writing punctuation after the first 30 s, so this is applied after transcription and `--fix`; it only
+  inserts punctuation and works on a cached transcript.
 
 Example used for the sample video:
 

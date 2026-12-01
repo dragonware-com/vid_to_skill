@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .render import align, write_docx, write_markdown, write_pdf
 from .slides import extract_slides
-from .transcribe import transcribe
+from .transcribe import apply_fixes, transcribe
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,6 +35,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--terms", default="",
                    help="comma-separated names/jargon to help the transcriber spell them correctly, "
                         "e.g. '视野环球财经,CAPM,FOMO'")
+    p.add_argument("--fix", action="append", default=[], metavar="OLD=NEW",
+                   help="text replacement applied to the transcript (repeatable), for words Whisper "
+                        "systematically mishears, e.g. --fix 指引=止盈. Works on a cached transcript too.")
+    p.add_argument("--punct", action="store_true",
+                   help="restore Chinese punctuation with FunASR's ct-punc model (needs funasr; "
+                        "downloads the model on first use). Whisper drops punctuation after the first 30 s.")
     p.add_argument("--title", help="document title (default: video file name)")
     a = p.parse_args(argv)
 
@@ -54,6 +60,12 @@ def main(argv: list[str] | None = None) -> int:
                           backend=a.backend,
                           terms=[t.strip() for t in a.terms.replace("，", ",").split(",") if t.strip()])
     segments = [s for s in segments if s.end > a.start]
+    segments = apply_fixes(segments, dict(f.split("=", 1) for f in a.fix))
+    if a.punct:
+        from .punct import add_punctuation
+
+        print("  adding punctuation...")
+        segments = add_punctuation(segments)
 
     print("3/3 Writing document...")
     buckets = align(slides, segments)

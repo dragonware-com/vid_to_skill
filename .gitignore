@@ -5,3 +5,5 @@ output/
 *.egg-info/
 v1.mp4
 .DS_Store
+*.mp4
+*.log
