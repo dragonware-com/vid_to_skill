@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 from pathlib import Path
 
 from .render import align, write_docx, write_markdown, write_pdf
@@ -42,7 +43,17 @@ def main(argv: list[str] | None = None) -> int:
                    help="restore Chinese punctuation with FunASR's ct-punc model (needs funasr; "
                         "downloads the model on first use). Whisper drops punctuation after the first 30 s.")
     p.add_argument("--title", help="document title (default: video file name)")
+    p.add_argument("--split", default="",
+                   help="split into several episodes at these times (seconds or HH:MM:SS, comma-separated), "
+                        "e.g. --split 41:34 writes episodes/1_<title>.* and episodes/2_<title>.*; a slide starting at or "
+                        "after a split time goes to the next episode")
+    p.add_argument("--titles", default="",
+                   help="'|'-separated titles for the split episodes (default: <title> (1), <title> (2), ...)")
     a = p.parse_args(argv)
+    try:
+        splits = sorted(_seconds(t) for t in a.split.split(",") if t.strip())
+    except ValueError:
+        p.error(f"bad --split value: {a.split}")
 
     if not a.video.is_file():
         p.error(f"video not found: {a.video}")
@@ -69,11 +80,44 @@ def main(argv: list[str] | None = None) -> int:
 
     print("3/3 Writing document...")
     buckets = align(slides, segments)
-    if a.format in ("md", "both"):
-        write_markdown(out / "document.md", title, slides, buckets)
-    if a.format in ("pdf", "both"):
-        write_pdf(out / "document.pdf", title, slides, buckets)
-    if a.format in ("docx", "both"):
-        write_docx(out / "document.docx", title, slides, buckets)
+    if not splits:
+        _write(out, "document", title, slides, buckets, a.format)
+    else:
+        bounds = [float("-inf"), *splits, float("inf")]
+        titles = [t.strip() for t in a.titles.split("|")] if a.titles else []
+        for n in range(len(bounds) - 1):
+            idx = [i for i, sl in enumerate(slides) if bounds[n] <= sl.start < bounds[n + 1]]
+            if not idx:
+                print(f"    episode {n + 1}: no slides, skipped")
+                continue
+            ep_title = titles[n] if n < len(titles) and titles[n] else f"{title} ({n + 1})"
+            ep_slides = [replace(slides[i], index=k) for k, i in enumerate(idx, 1)]
+            stem = f"{n + 1}_{_safe_name(ep_title)}"
+            (out / "episodes").mkdir(exist_ok=True)
+            _write(out / "episodes", stem, ep_title, ep_slides, [buckets[i] for i in idx], a.format)
+            print(f"    episode {n + 1}: {len(idx)} slides -> episodes/{stem}.*")
     print(f"Done: {out.resolve()}")
     return 0
+
+
+def _seconds(t: str) -> float:
+    """'2500', '41:40' or '0:41:40' -> seconds."""
+    sec = 0.0
+    for part in t.strip().split(":"):
+        sec = sec * 60 + float(part)
+    return sec
+
+
+def _safe_name(title: str) -> str:
+    """Title -> file name: drop characters that are invalid in macOS/Windows file names."""
+    name = "".join("_" if c in '\\/:*?"<>|' or ord(c) < 32 else c for c in title)
+    return name.strip(" .")[:100] or "episode"
+
+
+def _write(out: Path, stem: str, title: str, slides, buckets, fmt: str) -> None:
+    if fmt in ("md", "both"):
+        write_markdown(out / f"{stem}.md", title, slides, buckets)
+    if fmt in ("pdf", "both"):
+        write_pdf(out / f"{stem}.pdf", title, slides, buckets)
+    if fmt in ("docx", "both"):
+        write_docx(out / f"{stem}.docx", title, slides, buckets)

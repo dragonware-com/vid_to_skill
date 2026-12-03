@@ -46,10 +46,26 @@ Tips:
 - `--punct`: restore Chinese punctuation with FunASR's `ct-punc-c` model (CPU, small download on first use). Whisper
   stops writing punctuation after the first 30 s, so this is applied after transcription and `--fix`; it only
   inserts punctuation and works on a cached transcript.
+- `--split TIME[,TIME...]`: one recording that contains several episodes is written as one document per episode,
+  in an `episodes/` subfolder and named after the episode title: `episodes/1_<title>.pdf/.md/.docx`,
+  `episodes/2_<title>.*`, … instead of `document.*` (characters not allowed in file names become `_`). Times are seconds or `MM:SS` / `HH:MM:SS`; a
+  slide that starts at or after a split time (and its narration) goes to the next episode, and page numbers restart
+  at 1 in each episode (timestamps still refer to the full video). Pick the time from the `## 第 N 页（HH:MM:SS）`
+  heading of the next episode's first slide in an unsplit `document.md`. The cached `transcript.json` is reused, so
+  splitting afterwards doesn't re-transcribe (slides are detected again, which takes a few minutes).
+- `--titles "Title 1|Title 2"`: titles for the split episodes, used as the document heading and the file name (default: `<title> (1)`,
+  `<title> (2)`, …).
 
 Example used for the sample video:
 
 ```bash
 python -m vid_to_doc v1.mp4 --model large-v3 --crop 0.13,0.13,0,0 --start 6 \
   --terms "视野环球财经,CAPM,FOMO,EPS,DCA,做市商,量化机构,特斯拉"
+```
+
+Splitting a recording that holds two episodes (the second starts at 00:41:34):
+
+```bash
+python -m vid_to_doc 5.mp4 --model large-v3 --crop 0.13,0.13,0,0 --start 6 --punct \
+  --split 41:33 --titles "会员第302期：胜率最高的9种买点|支撑、压力、强弱如何判断？重要原则和经验分享"
 ```

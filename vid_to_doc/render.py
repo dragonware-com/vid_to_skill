@@ -1,6 +1,7 @@
 """Align transcript to slides and write Markdown / Word documents."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from .slides import Slide
@@ -38,7 +39,7 @@ def _ts(sec: float) -> str:
 def write_markdown(path: Path, title: str, slides: list[Slide], buckets: list[list[Segment]]) -> None:
     lines = [f"# {title}", ""]
     for sl, segs in zip(slides, buckets):
-        rel = sl.image.relative_to(path.parent).as_posix()
+        rel = Path(os.path.relpath(sl.image, path.parent)).as_posix()
         lines += [f"## 第 {sl.index} 页（{_ts(sl.start)}）", "", f"![第{sl.index}页]({rel})", "",
                   _join(segs) or "（本页无讲解）", ""]
     path.write_text("\n".join(lines), encoding="utf-8")
