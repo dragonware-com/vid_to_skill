@@ -49,8 +49,10 @@ Tips:
 - `--split TIME[,TIME...]`: one recording that contains several episodes is written as one document per episode,
   in an `episodes/` subfolder and named after the episode title: `episodes/1_<title>.pdf/.md/.docx`,
   `episodes/2_<title>.*`, … instead of `document.*` (characters not allowed in file names become `_`). Times are seconds or `MM:SS` / `HH:MM:SS`; a
-  slide that starts at or after a split time (and its narration) goes to the next episode, and page numbers restart
-  at 1 in each episode (timestamps still refer to the full video). Pick the time from the `## 第 N 页（HH:MM:SS）`
+  slide that starts at or after a split time goes to the next episode, and so does the narration spoken after it
+  (speech before an episode's first slide change is put on its first slide). The episode number is zero-padded
+  (`01_…`, `02_…`) when there are 10 or more episodes, so files sort in order. Page numbers restart at 1 in each
+  episode (timestamps still refer to the full video). Pick the time from the `## 第 N 页（HH:MM:SS）`
   heading of the next episode's first slide in an unsplit `document.md`. The cached `transcript.json` is reused, so
   splitting afterwards doesn't re-transcribe (slides are detected again, which takes a few minutes).
 - `--titles "Title 1|Title 2"`: titles for the split episodes, used as the document heading and the file name (default: `<title> (1)`,

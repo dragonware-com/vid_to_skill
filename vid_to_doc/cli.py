@@ -79,23 +79,27 @@ def main(argv: list[str] | None = None) -> int:
         segments = add_punctuation(segments)
 
     print("3/3 Writing document...")
-    buckets = align(slides, segments)
     if not splits:
-        _write(out, "document", title, slides, buckets, a.format)
+        _write(out, "document", title, slides, align(slides, segments), a.format)
     else:
         bounds = [float("-inf"), *splits, float("inf")]
         titles = [t.strip() for t in a.titles.split("|")] if a.titles else []
+        width = len(str(len(bounds) - 1))  # zero-pad so episodes sort in order
         for n in range(len(bounds) - 1):
-            idx = [i for i, sl in enumerate(slides) if bounds[n] <= sl.start < bounds[n + 1]]
-            if not idx:
+            lo, hi = bounds[n], bounds[n + 1]
+            ep_slides = [sl for sl in slides if lo <= sl.start < hi]
+            if not ep_slides:
                 print(f"    episode {n + 1}: no slides, skipped")
                 continue
+            # split the transcript by time, not by slide: speech after the split time but before the
+            # episode's first slide change belongs to this episode (it goes on its first slide)
+            ep_segs = [sg for sg in segments if lo <= (sg.start + sg.end) / 2 < hi]
+            ep_slides = [replace(sl, index=k) for k, sl in enumerate(ep_slides, 1)]
             ep_title = titles[n] if n < len(titles) and titles[n] else f"{title} ({n + 1})"
-            ep_slides = [replace(slides[i], index=k) for k, i in enumerate(idx, 1)]
-            stem = f"{n + 1}_{_safe_name(ep_title)}"
+            stem = f"{n + 1:0{width}d}_{_safe_name(ep_title)}"
             (out / "episodes").mkdir(exist_ok=True)
-            _write(out / "episodes", stem, ep_title, ep_slides, [buckets[i] for i in idx], a.format)
-            print(f"    episode {n + 1}: {len(idx)} slides -> episodes/{stem}.*")
+            _write(out / "episodes", stem, ep_title, ep_slides, align(ep_slides, ep_segs), a.format)
+            print(f"    episode {n + 1}: {len(ep_slides)} slides -> episodes/{stem}.*")
     print(f"Done: {out.resolve()}")
     return 0
 
