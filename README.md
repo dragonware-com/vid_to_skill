@@ -71,3 +71,19 @@ Splitting a recording that holds two episodes (the second starts at 00:41:34):
 python -m vid_to_doc 5.mp4 --model large-v3 --crop 0.13,0.13,0,0 --start 6 --punct \
   --split 41:33 --titles "会员第302期：胜率最高的9种买点|支撑、压力、强弱如何判断？重要原则和经验分享"
 ```
+
+## Combining a series into one document
+
+`python -m vid_to_doc.combine` merges episode `.md` files (from `--split`, or any `document.md`) into one series
+document: a cover with a linked table of contents, then one chapter per episode (PDF bookmarks included). Episodes
+can come from different videos; screenshots are read from each video's `images/` folder. List the files in chapter
+order:
+
+```bash
+python -m vid_to_doc.combine -o "output/series/3_趋势判断重要辅助指标系列" \
+  --title "趋势判断重要辅助指标系列（RSI、MACD、KDJ）" \
+  output/7/episodes/18_*.md output/7/episodes/17_*.md output/7/episodes/16_*.md
+```
+
+Writes `<output>.md`, `.pdf` and `.docx` (`--format md|docx|pdf|both`). The `.md` links to the original
+`images/` folders, so keep `output/` together.
